@@ -4,3 +4,6 @@
 .Rproj
 inputs/deportation-data-project/*
 inputs/screenshots/*
+inputs/usa-spending/*
+usa-spending.R
+outputs/*

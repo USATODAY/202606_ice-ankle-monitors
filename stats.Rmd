@@ -141,6 +141,33 @@ atd_seq %>%
   # show all years
   scale_x_date(breaks = seq(as.Date("2021-01-01"), as.Date("2026-01-01"), by = "1 year"), date_labels = "%Y") +
   theme_linedraw()
+
+# export this data for further visualizations
+atd_seq_pct_export <- atd_seq %>%
+  mutate(day = day(date),
+         month = month(date),
+         year = year(date)) %>%
+  mutate(month_pretty = case_when(
+    month == 1 ~ "Jan.",
+    month == 2 ~ "Feb.",
+    month == 3 ~ "March",
+    month == 4 ~ "April",
+    month == 5 ~ "May",
+    month == 6 ~ "June",
+    month == 7 ~ "July",
+    month == 8 ~ "Aug.",
+    month == 9 ~ "Sept.",
+    month == 10 ~ "Oct.",
+    month == 11 ~ "Nov.",
+    month == 12 ~ "Dec."),
+    date_pretty = paste0(month_pretty, " ", day, ", ", year)) %>%
+  mutate(smartlink_pct = round(smartlink_pct*100),
+         ankle_monitor_pct = round(ankle_monitor_pct*100),
+         other_pct = round(other_pct*100)) %>%
+  select(date, date_pretty, smartlink_pct, ankle_monitor_pct, other_pct)
+
+write_csv(atd_seq_pct_export, "outputs/atd_seq_pct_export.csv")
+  
 ```
 
 ```{r c4, echo = FALSE}
@@ -155,6 +182,29 @@ atd_seq %>%
   # don't use scientific notation
   scale_y_continuous(labels = comma, limits = c(0, 60000)) + 
   theme_linedraw()
+
+# also export a copy of this
+atd_seq_ankle_monitors_export <- atd_seq %>%
+  mutate(day = day(date),
+         month = month(date),
+         year = year(date)) %>%
+  mutate(month_pretty = case_when(
+    month == 1 ~ "Jan.",
+    month == 2 ~ "Feb.",
+    month == 3 ~ "March",
+    month == 4 ~ "April",
+    month == 5 ~ "May",
+    month == 6 ~ "June",
+    month == 7 ~ "July",
+    month == 8 ~ "Aug.",
+    month == 9 ~ "Sept.",
+    month == 10 ~ "Oct.",
+    month == 11 ~ "Nov.",
+    month == 12 ~ "Dec."),
+    date_pretty = paste0(month_pretty, " ", day, ", ", year)) %>%
+  select(date, date_pretty, ankle_monitor)
+
+write_csv(atd_seq_ankle_monitors_export, "outputs/atd_seq_ankle_monitors_export.csv")
 ```
 
 Now, on to specific stats. First, at a national level.
@@ -281,83 +331,4 @@ atd_by_aor_seq_comp_geom %>%
             title = "Pct ankle monitors",
             opacity = 1)
 
-```
-
-## Detention vs ATD
-
-We can also use detention data by facility and aggregate it by AOR to compare to ATD by region. Using with the most recent snapshot again, though this other sheet is has a timestamp that's two days earlier than the ATD data. 
-
-Note, the facilities sheet has 3-letter abbreviations for the areas of responsibility. We manually made a key to match them to the full names.
-
-```{r c10}
-# make an AOR key
-aor_key <- as.tibble(unique(atd_by_aor_seq$area)) %>%
-  rename(area = value) %>%
-  mutate(abbreviation = case_when(
-    area == "atlanta" ~ "ATL", area == "baltimore" ~ "BAL",
-    area == "boston" ~ "BOS", area == "buffalo" ~ "BUF",
-    area == "chicago" ~ "CHI", area == "dallas" ~ "DAL",
-    area == "denver" ~ "DEN", area == "detroit" ~ "DET",
-    area == "el paso" ~ "ELP", area == "harlingen" ~ "HLG",
-    area == "houston" ~ "HOU", area == "los angeles" ~ "LOS", 
-    area == "miami" ~ "MIA", area == "new orleans" ~ "NOL",
-    area == "new york" ~ "NYC", area == "newark" ~ "NEW",
-    area == "philadelphia" ~ "PHI", area == "phoenix" ~ "PHO", 
-    area == "salt lake city" ~ "SLC", area == "san antonio" ~ "SNA", 
-    area == "san diego" ~ "SND", area == "san francisco" ~ "SFR", 
-    area == "seattle" ~ "SEA", area == "st paul" ~ "SPM", 
-    area == "washington dc" ~ "WAS"))
-
-# import latest facility data
-facilities <- read_xlsx("inputs/raw_snapshots/FY26_detentionStats07202026.xlsx",
-                        sheet = "Facilities FY26", skip = 9) %>%
-  clean_names()
-
-# clean up columns and join key
-facilities <- facilities %>%
-  mutate(facility_pop = round(female_crim + female_non_crim + male_crim + male_non_crim),
-         date = ymd("2026-07-09")) %>%
-  left_join(aor_key, by = c("aor" = "abbreviation")) %>%
-  select(date, name, address, city, zip, state, aor_abb = aor, area, facility_pop)
-
-# now aggregate by AOR
-det_by_aor_july_2026 <- facilities %>%
-  group_by(area) %>%
-  summarise(detention_pop = sum(facility_pop, na.rm = T))
-```
-
-Now we can merge that to the July 2026 ATD data. Again, note that detention data is from 2026-07-09 and the ATD data is from 2026-07-11 but they were published in the same file.
-
-Nationally, for every person in detention there's almost 3 in ATD. The table below includes the ratio by AOR, which varies. Some of the AORs by the southwest border which had a very high percentage of ankle monitor use, also have more people in detention than ATD (the opposite of most areas).
-
-```{r c11}
-atd_det_by_aor_july_2026 <- atd_by_aor_seq_july_2026 %>%
-  left_join(det_by_aor_july_2026, by = "area") %>%
-  mutate(atd_to_det_ratio = round(atd_total/detention_pop, 2))
-
-# national ratio for reference: 2.93: 1
-round(sum(atd_det_by_aor_july_2026$atd_total, na.rm = T)/sum(atd_det_by_aor_july_2026$detention_pop, na.rm = T), 2)
-
-# display aor ranking in a table
-atd_det_by_aor_july_2026 %>%
-  arrange(atd_to_det_ratio) %>% 
-  select(area, atd_to_det_ratio, detention_pop, atd_total, ankle_monitor_pct) %>%
-  datatable(caption = "Table 3. Data as of mid July 2026")
-```
-
-The table below combines the different metrics we calculated:
-
-```{r c12}
-atd_by_aor_all_stats <- atd_by_aor_seq_comp %>%
-  left_join(select(atd_det_by_aor_july_2026, area, atd_to_det_ratio), 
-            by = "area") %>%
-  arrange(desc(ankle_monitor_pct_july_2026))
-
-# display this in a table
-atd_by_aor_all_stats %>%
-  select(area, ankle_monitor_pct = ankle_monitor_pct_july_2026, 
-         atd_total = atd_total_july_2026, 
-         ankle_monitor_2024_pct_point_diff = ankle_monitor_pct_point_diff,
-         atd_to_det_ratio) %>%
-  datatable(caption = "Table 4. Data as of mid July 2026. The percentage point difference calculation is against the average of the 2024 available snapshots.")
 ```
