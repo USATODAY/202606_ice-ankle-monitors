@@ -39,7 +39,6 @@ Here are the trends we found in the use of the alternatives to detention program
 - The use of ankle monitors was once more common, but the technology was replaced with a phone app, SmartLINK, in recent years. Since 2025, however, ankle monitors started to increase in its share from the total number of people on the program, going from an average of 10% in 2024, to 29% on July 11, 2026, the latest available snapshot.
 - The use of the ankle monitors varies widely throughout the country but the top four regions with the highest use are all based around southwest border states: Phoenix, El Paso, Harlingen, and Dallas. In all these, about three-quarter or more of people on the program were on ankle monitors in July
 - On the other hand, Seattle, Detroit, Salt Lake City, and Newark were among the regions with the lowest use, between 12% and 14%.
-- Nationally, for every person in ICE detention, there's almost 3 in the alternatives to detention program, as of mid July. In some of the regions by the southwest border, the pattern is flipped, with more people in detention than outside. On the other hand, the New York area has about 34 people in alternatives to detention for every detained person -- by far the highest ratio. In all, there's almost a quarter million people under ICE watch, both from detention and the alternative program.
 
 Scroll below for some charts, tables, and more details about how we processed the data.
 
